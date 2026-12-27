@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Markdown Book Viewer — Animated Architecture</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --card: #1f2630;
+    --border: #30363d;
+    --text: #f0f6fc;
+    --muted: #8b949e;
+    --blue: #38bdf8;
+    --purple: #a78bfa;
+    --green: #34d399;
+    --amber: #fbbf24;
+    --pink: #f472b6;
+  }
+  body.light {
+    --bg: #f4f6f9;
+    --surface: #ffffff;
+    --card: #f8fafc;
+    --border: #cbd5e1;
+    --text: #0f172a;
+    --muted: #334155;
+    --blue: #0284c7;
+    --purple: #7c3aed;
+    --green: #059669;
+    --amber: #d97706;
+    --pink: #db2777;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 22px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .title { font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+  .badge {
+    font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px;
+    background: rgba(56, 189, 248, 0.16); color: var(--blue); border: 1px solid var(--blue);
+  }
+  .controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  button {
+    background: var(--card); color: var(--text); border: 1px solid var(--border);
+    padding: 6px 12px; border-radius: 6px; font-size: 12.5px; cursor: pointer; font-weight: 500;
+    transition: all 0.15s;
+  }
+  button:hover { border-color: var(--blue); }
+  button.active { background: var(--blue); color: #08121e; border-color: var(--blue); font-weight: 700; }
+  main {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 310px;
+    gap: 16px;
+    padding: 18px 22px;
+    max-width: 1480px;
+    width: 100%;
+    margin: 0 auto;
+  }
+  @media (max-width: 980px) {
+    main { grid-template-columns: 1fr; }
+  }
+  .canvas-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    overflow: hidden;
+  }
+  .canvas-caption {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  svg.arch-svg {
+    width: 100%;
+    height: auto;
+    min-height: 490px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+  .node-box {
+    cursor: pointer;
+    transition: transform 0.18s ease, filter 0.18s ease;
+  }
+  .node-box:hover rect.card-rect { stroke-width: 2.5; filter: drop-shadow(0 4px 12px rgba(56, 189, 248, 0.25)); }
+  .node-box.selected rect.card-rect { stroke-width: 3; stroke: var(--amber) !important; }
+  .flow-line {
+    fill: none;
+    stroke-width: 2.2;
+    stroke-dasharray: 8 6;
+    animation: dashFlow 1.4s linear infinite;
+  }
+  body.paused .flow-line { animation-play-state: paused; }
+  body.paused animateMotion { display: none; }
+  @keyframes dashFlow {
+    from { stroke-dashoffset: 28; }
+    to { stroke-dashoffset: 0; }
+  }
+  .pulse-ring {
+    animation: ringPulse 2.4s ease-in-out infinite;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  body.paused .pulse-ring { animation-play-state: paused; }
+  @keyframes ringPulse {
+    0%, 100% { opacity: 0.35; }
+    50% { opacity: 0.9; }
+  }
+  .inspector {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .inspector h3 { font-size: 14px; color: var(--blue); }
+  .inspector p { font-size: 13px; line-height: 1.55; color: var(--text); }
+  .tag-list { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tag {
+    font-size: 11px; font-family: monospace; padding: 3px 7px; border-radius: 5px;
+    background: var(--card); border: 1px solid var(--border); color: var(--muted);
+  }
+  .legend {
+    margin-top: auto;
+    border-top: 1px solid var(--border);
+    padding-top: 12px;
+    font-size: 12px;
+    color: var(--muted);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .legend-row { display: flex; align-items: center; gap: 8px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+</style>
+</head>
+<body>
+<header>
+  <div class="title">
+    <span>📐 Markdown Book Viewer — Interactive Architecture</span>
+    <span class="badge">v1.0 • Electron + React + Vite</span>
+  </div>
+  <div class="controls">
+    <button id="tab-system" class="active" onclick="switchView('system')">1. System &amp; IPC Flow</button>
+    <button id="tab-export" onclick="switchView('export')">2. Smart PDF Layout Engine</button>
+    <button id="tab-update" onclick="switchView('update')">3. EXE Build &amp; In-App Update</button>
+    <button id="btn-pause" onclick="togglePlay()">⏸ Pause Animation</button>
+    <button id="btn-theme" onclick="toggleTheme()">☀ Light</button>
+  </div>
+</header>
+
+<main>
+  <section class="canvas-panel">
+    <div class="canvas-caption">
+      <span id="view-subtitle">Live Electron Renderer ↔ Preload ContextBridge ↔ Main Process &amp; Local Services</span>
+      <span>Click any block to inspect files &amp; behavior</span>
+    </div>
+    <svg id="arch-svg" class="arch-svg" viewBox="0 0 1000 540" xmlns="http://www.w3.org/2000/svg"></svg>
+  </section>
+
+  <aside class="inspector">
+    <h3 id="ins-title">Select a Node</h3>
+    <p id="ins-desc">Click any component in the animated diagram to inspect its responsibilities, files, and IPC data flow.</p>
+    <div id="ins-files" class="tag-list"></div>
+    <div class="legend">
+      <div class="legend-row"><span class="dot" style="background: var(--blue)"></span> UI / Renderer Data Flow</div>
+      <div class="legend-row"><span class="dot" style="background: var(--purple)"></span> IPC ContextBridge / Print Engine</div>
+      <div class="legend-row"><span class="dot" style="background: var(--green)"></span> Disk Storage / Assets / Output</div>
+      <div class="legend-row"><span class="dot" style="background: var(--amber)"></span> Smart Pagination / Update Trigger</div>
+    </div>
+  </aside>
+</main>
+
+<script>
+const VIEWS = {
+  system: {
+    subtitle: "Renderer (React + Vite) ↔ Preload (window.mbvApi) ↔ Main Process Services ↔ Disk",
+    nodes: [
+      { id: "ui", x: 35, y: 45, w: 220, h: 120, color: "#38bdf8", title: "React Workspace UI", sub: "Single-Line Menu Bar • Sidebar\nSplit / Preview / Source / Book View", files: ["src/App.tsx", "BookSidebar.tsx", "InputPromptModal.tsx"], desc: "Manages active book, chapter tabs, collapsible sidebar (Ctrl+\\), inline Rename/Remove actions, custom File/Edit/View/Help menus, and global shortcuts." },
+      { id: "editor", x: 35, y: 205, w: 220, h: 125, color: "#38bdf8", title: "Dual-Sync Editor & Preview", sub: "SourceEditor ↔ RichPreview\nDouble-Click Jump • Auto Save", files: ["SourceEditor.tsx", "RichPreview.tsx", "markdownParser.ts"], desc: "Preserves exact 1-based data-line indices across multi-line code, math, and Mermaid blocks. Supports Excalidraw overlays, KaTeX, and Mermaid auto-sanitization." },
+      { id: "modals", x: 35, y: 370, w: 220, h: 120, color: "#fbbf24", title: "Studios & Modals", sub: "Export Studio • Mermaid Buckets\nIndex • Page Setup • Updates", files: ["ExportModal.tsx", "UpdateModal.tsx", "ExcalidrawModal.tsx"], desc: "Live paginated paper preview, configurable Mermaid compression buckets, batch individual-chapter exports, and one-click app updates." },
+      { id: "bridge", x: 355, y: 205, w: 205, h: 125, color: "#a78bfa", title: "Preload & IPC Bridge", sub: "contextBridge: window.mbvApi\nFile-Open CLI & Single-Instance", files: ["electron/preload.ts", "electron/types.ts"], desc: "Securely exposes typed IPC methods for chapters, workspace, assets, exports, window commands, CLI .md file opening, and update installation." },
+      { id: "main", x: 650, y: 55, w: 310, h: 110, color: "#a78bfa", title: "Electron Main Process", sub: "BrowserWindow • Local Asset HTTP\nSingle-Instance Lock (second-instance)", files: ["electron/main.ts"], desc: "Handles .md/.markdown/.mdx Explorer launches, asset HTTP server (mbv-asset:// + 127.0.0.1), IPC routing, and one-click NSIS updater." },
+      { id: "services", x: 650, y: 205, w: 310, h: 130, color: "#34d399", title: "Core Node Services", sub: "WorkspaceService • BookService\nAssetService • ExportService", files: ["workspaceService.ts", "bookService.ts", "assetService.ts", "exportService.ts"], desc: "Atomic file writes, natural chapter sorting, non-destructive excludedChapters list, base64 asset inlining, DOCX generation, and Chromium PDF printing." },
+      { id: "disk", x: 650, y: 375, w: 310, h: 115, color: "#34d399", title: "Local Files & Artifacts", sub: "*.md Chapters • .book_config.json\nassets/ • PDF / DOCX / HTML / EXE", files: ["workspace.json", ".book_config.json", "release/*.exe"], desc: "Everything remains portable on local disk: original markdown files, Excalidraw SVGs, pasted images, book configs, and compiled installers." }
+    ],
+    edges: [
+      { d: "M 255 105 C 310 105, 305 245, 355 245", color: "#38bdf8" },
+      { d: "M 255 267 L 355 267", color: "#38bdf8" },
+      { d: "M 255 430 C 310 430, 305 290, 355 290", color: "#fbbf24" },
+      { d: "M 560 245 C 605 245, 605 110, 650 110", color: "#a78bfa" },
+      { d: "M 560 267 L 650 267", color: "#a78bfa" },
+      { d: "M 805 165 L 805 205", color: "#a78bfa" },
+      { d: "M 805 335 L 805 375", color: "#34d399" }
+    ]
+  },
+  export: {
+    subtitle: "Smart PDF Pagination: Auto-Sanitize → Buckets (≤9: 50%, Rest: 35%) → Text-Before-Diagram → Justified Print",
+    nodes: [
+      { id: "parse", x: 35, y: 60, w: 205, h: 115, color: "#38bdf8", title: "1. Markdown & Math Parser", sub: "KaTeX + Highlight.js\nExact data-line Tracking", files: ["markdownParser.ts"], desc: "Parses markdown into semantic HTML blocks while preserving exact original 1-based line numbers using SKIP markers across multi-line blocks." },
+      { id: "mermaid", x: 35, y: 225, w: 205, h: 115, color: "#fbbf24", title: "2. Mermaid Auto-Sanitizer", sub: "SVG Render + 2-Stage Retry\nFixes Quotes & <Placeholders>", files: ["mermaidRenderer.ts"], desc: "Automatically retries failed Mermaid v12 renders by converting \\\" to #quot;, escaping unknown <tags>, and wrapping unquoted special-symbol labels." },
+      { id: "paginate", x: 35, y: 385, w: 205, h: 110, color: "#38bdf8", title: "3. Paper Paginator", sub: "A4/Letter/Legal/A5/B5\nCover • TOC Page Numbers", files: ["paginator.ts", "headerFooterEval.ts"], desc: "Measures blocks in paper dimensions, resolves TOC page anchors, evaluates header/footer templates, and marks manual page breaks." },
+      { id: "buckets", x: 340, y: 60, w: 295, h: 120, color: "#fbbf24", title: "4. Mermaid Node Buckets", sub: "<10 Nodes → Max 50% Compress\n10+ Nodes → Max 35% Compress", files: ["exportService.ts", ".book_config.json"], desc: "Counts SVG nodes per diagram in the Chromium print window and applies the matching compression ceiling from book config." },
+      { id: "pack", x: 340, y: 225, w: 295, h: 125, color: "#a78bfa", title: "5. Overflow & Blank-Space Packer", sub: "Split Code/Lists/Tables Across Pages\nFill Gaps w/ Text + Tag Diagram", files: ["exportService.ts"], desc: "Uses contain:layout and getUsedHeight() to pull same-chapter text ahead of uncompressible diagrams and tags deferred diagrams with Question N (from previous page)." },
+      { id: "cleanup", x: 340, y: 385, w: 295, h: 110, color: "#34d399", title: "6. Blank Removal & Renumber", sub: "Drop Empty Anchor Slices\nSync Page X of Y Counters", files: ["exportService.ts"], desc: "Removes any empty pages left behind after floating/packing and updates Page X of Y footers accurately." },
+      { id: "print", x: 720, y: 205, w: 245, h: 165, color: "#34d399", title: "7. Print Styling & Output", sub: "Pure #000000 Dark Ink\nJustified Body + Bold Headers\nSingle / Batch printToPDF()", files: ["exportService.ts", "electron/main.ts"], desc: "Applies full text justification, darkened header/footer/code/Mermaid text, and reuses one hidden BrowserWindow across batch individual PDF exports." }
+    ],
+    edges: [
+      { d: "M 137 175 L 137 225", color: "#38bdf8" },
+      { d: "M 137 340 L 137 385", color: "#fbbf24" },
+      { d: "M 240 440 C 295 440, 285 120, 340 120", color: "#38bdf8" },
+      { d: "M 487 180 L 487 225", color: "#fbbf24" },
+      { d: "M 487 350 L 487 385", color: "#a78bfa" },
+      { d: "M 635 287 L 720 287", color: "#34d399" },
+      { d: "M 635 440 C 680 440, 680 330, 720 330", color: "#34d399" }
+    ]
+  },
+  update: {
+    subtitle: "Modify Code → Generate New One-Click Setup EXE → Existing Installed App Updates In-Place",
+    nodes: [
+      { id: "code", x: 40, y: 80, w: 220, h: 120, color: "#38bdf8", title: "1. Edit App Code", sub: "src/ • electron/ • styles/\nRun npm test & typecheck", files: ["src/", "electron/", "tests/"], desc: "Make UI, PDF export, or feature changes and verify with Vitest unit tests and TypeScript checks." },
+      { id: "bump", x: 40, y: 280, w: 220, h: 130, color: "#fbbf24", title: "2. Release Build Script", sub: "npm run release:update\nAuto Patch Bump + Vite + TSC", files: ["scripts/build-update.mjs", "package.json"], desc: "Automatically increments the patch version (e.g. 1.0.0 -> 1.0.1), builds dist/ via Vite and dist-electron/ via tsc." },
+      { id: "nsis", x: 370, y: 180, w: 250, h: 140, color: "#a78bfa", title: "3. One-Click NSIS Packaging", sub: "electron-builder --win nsis\nRegisters .md / .markdown / .mdx", files: ["electron-builder.yml", "release/*.exe"], desc: "Produces Markdown Book Viewer Setup X.Y.Z.exe with oneClick=true and Windows file associations for double-clicking Markdown files." },
+      { id: "detect", x: 720, y: 80, w: 240, h: 130, color: "#34d399", title: "4. Existing App Update Check", sub: "Help → Check / Install Update\nScans release/ by Semver & mtime", files: ["UpdateModal.tsx", "electron/main.ts"], desc: "Existing installed app checks the configured release/ folder on startup and highlights 🔄 Update vX.Y.Z when a newer .exe exists." },
+      { id: "relaunch", x: 720, y: 280, w: 240, h: 130, color: "#34d399", title: "5. One-Click Install & Relaunch", sub: "spawn(setup.exe, detached)\napp.quit() → Silent Replace", files: ["electron/main.ts"], desc: "Launches the new Setup .exe detached and exits cleanly so the NSIS one-click installer updates the program files and restarts the app." }
+    ],
+    edges: [
+      { d: "M 150 200 L 150 280", color: "#38bdf8" },
+      { d: "M 260 345 C 315 345, 315 250, 370 250", color: "#fbbf24" },
+      { d: "M 620 250 C 670 250, 670 145, 720 145", color: "#a78bfa" },
+      { d: "M 840 210 L 840 280", color: "#34d399" }
+    ]
+  }
+};
+
+let currentView = "system";
+let paused = false;
+
+function selectNode(node) {
+  document.querySelectorAll(".node-box").forEach((el) => el.classList.remove("selected"));
+  const el = document.querySelector(`[data-node-id="${node.id}"]`);
+  if (el) el.classList.add("selected");
+  document.getElementById("ins-title").textContent = node.title;
+  document.getElementById("ins-desc").textContent = node.desc;
+  const filesEl = document.getElementById("ins-files");
+  filesEl.innerHTML = node.files.map((f) => `<span class="tag">${f}</span>`).join("");
+}
+
+function renderView() {
+  const data = VIEWS[currentView];
+  document.getElementById("view-subtitle").textContent = data.subtitle;
+  const svg = document.getElementById("arch-svg");
+  svg.innerHTML = `
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#8b949e" />
+      </marker>
+    </defs>
+  `;
+
+  data.edges.forEach((edge, i) => {
+    const pathId = `edge_${currentView}_${i}`;
+    const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    g.innerHTML = `
+      <path id="${pathId}" d="${edge.d}" class="flow-line" stroke="${edge.color}" marker-end="url(#arrow)" />
+      <circle r="5" fill="${edge.color}">
+        <animateMotion dur="${1.8 + (i % 3) * 0.35}s" repeatCount="indefinite">
+          <mpath href="#${pathId}" />
+        </animateMotion>
+      </circle>
+    `;
+    svg.appendChild(g);
+  });
+
+  data.nodes.forEach((node) => {
+    const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    g.setAttribute("class", "node-box");
+    g.setAttribute("data-node-id", node.id);
+    const lines = node.sub.split("\n");
+    g.innerHTML = `
+      <rect class="pulse-ring" x="${node.x - 4}" y="${node.y - 4}" width="${node.w + 8}" height="${node.h + 8}" rx="12" fill="none" stroke="${node.color}" stroke-width="1.2" opacity="0.4" />
+      <rect class="card-rect" x="${node.x}" y="${node.y}" width="${node.w}" height="${node.h}" rx="10" fill="var(--surface)" stroke="${node.color}" stroke-width="2" />
+      <text x="${node.x + 14}" y="${node.y + 28}" fill="var(--text)" font-size="14" font-weight="700">${node.title}</text>
+      ${lines
+        .map(
+          (ln, idx) =>
+            `<text x="${node.x + 14}" y="${node.y + 52 + idx * 18}" fill="var(--muted)" font-size="11.5">${ln.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</text>`
+        )
+        .join("")}
+      <text x="${node.x + 14}" y="${node.y + node.h - 14}" fill="${node.color}" font-size="10.5" font-family="monospace">${node.files[0]}</text>
+    `;
+    g.addEventListener("click", () => selectNode(node));
+    svg.appendChild(g);
+  });
+
+  if (data.nodes[0]) selectNode(data.nodes[0]);
+}
+
+function switchView(view) {
+  currentView = view;
+  document.querySelectorAll("header button[id^='tab-']").forEach((b) => b.classList.remove("active"));
+  document.getElementById("tab-" + view).classList.add("active");
+  renderView();
+}
+
+function togglePlay() {
+  paused = !paused;
+  document.body.classList.toggle("paused", paused);
+  document.getElementById("btn-pause").textContent = paused ? "▶ Resume Animation" : "⏸ Pause Animation";
+}
+
+function toggleTheme() {
+  const isLight = document.body.classList.toggle("light");
+  document.getElementById("btn-theme").textContent = isLight ? "🌙 Dark" : "☀ Light";
+}
+
+renderView();
+</script>
+</body>
+</html>

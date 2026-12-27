@@ -1,0 +1,562 @@
+/* ==========================================================================
+   Markdown Preview, Always-Wrapped Code Blocks w/ Line Numbers & Book View
+   ========================================================================== */
+
+.md-preview-container {
+  flex: 1;
+  height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 22px 26px;
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  font-family: var(--preview-font-family);
+  font-size: var(--preview-font-size);
+  line-height: var(--preview-line-height);
+  outline: none;
+  cursor: text;
+  user-select: text;
+  -webkit-user-select: text;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.preview-placeholder {
+  color: var(--text-muted);
+  font-style: italic;
+  cursor: text;
+}
+
+.md-preview-container:focus {
+  box-shadow: inset 0 0 0 1px rgba(0, 120, 212, 0.45);
+}
+
+.md-preview-container h1,
+.md-preview-container h2,
+.md-preview-container h3,
+.md-preview-container h4,
+.md-preview-container h5,
+.md-preview-container h6 {
+  margin-top: 18px;
+  margin-bottom: 10px;
+  font-weight: 600;
+}
+
+.md-preview-container h1 {
+  font-size: 1.65em;
+  border-bottom: 1px solid var(--border-subtle);
+  padding-bottom: 6px;
+}
+
+.md-preview-container h2 {
+  font-size: 1.35em;
+  border-bottom: 1px solid var(--border-subtle);
+  padding-bottom: 4px;
+}
+
+.md-preview-container h3 { font-size: 1.15em; }
+
+.md-preview-container p {
+  margin-bottom: 12px;
+}
+
+.md-preview-container blockquote {
+  border-left: 3px solid var(--accent-blue);
+  padding-left: 12px;
+  margin: 12px 0;
+  color: var(--text-secondary);
+}
+
+.md-preview-container ul,
+.md-preview-container ol {
+  padding-left: 24px;
+  margin-bottom: 12px;
+}
+
+.md-preview-container li {
+  margin-bottom: 4px;
+}
+
+.md-preview-container .task-item {
+  list-style: none;
+  margin-left: -18px;
+}
+
+.md-preview-container hr {
+  border: none;
+  border-top: 1px solid var(--border-color);
+  margin: 18px 0;
+}
+
+.md-preview-container mark {
+  background-color: rgba(255, 235, 59, 0.3);
+  color: inherit;
+  padding: 1px 4px;
+  border-radius: 3px;
+}
+
+.md-preview-container img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 6px;
+  margin: 10px auto;
+  cursor: zoom-in;
+}
+
+.md-preview-container a:has(> img) {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin: 12px auto;
+}
+
+.md-preview-container .table-container {
+  margin: 14px 0;
+  overflow-x: hidden;
+}
+
+.md-preview-container table {
+  border-collapse: collapse;
+  width: 100%;
+  table-layout: fixed;
+  font-size: 13px;
+}
+
+.md-preview-container th,
+.md-preview-container td {
+  border: 1px solid var(--border-color);
+  padding: 7px 10px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.md-preview-container th {
+  background: var(--bg-card);
+  font-weight: 600;
+}
+
+/* Inline Code */
+.md-preview-container :not(pre) > code {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  padding: 2px 5px;
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Always-Wrapped Code Blocks with Configurable Line Numbers */
+.code-block-wrapper {
+  background: var(--bg-ribbon);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  margin: 14px 0;
+  overflow: hidden;
+}
+
+.code-block-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 10px;
+  background: var(--bg-card);
+  border-bottom: 1px solid var(--border-color);
+  font-size: 11px;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+}
+
+.code-lang-badge {
+  text-transform: uppercase;
+  font-weight: 600;
+}
+
+.code-copy-btn {
+  background: transparent;
+  border: 1px solid var(--border-color);
+  color: var(--text-secondary);
+  border-radius: 4px;
+  padding: 2px 7px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.code-copy-btn:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.code-block-body pre {
+  margin: 0;
+  padding: 10px 12px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.code-block-body pre code {
+  display: block;
+  background: transparent;
+  padding: 0;
+}
+
+.code-line {
+  display: flex;
+  align-items: flex-start;
+  width: 100%;
+}
+
+.code-ln {
+  width: 38px;
+  flex-shrink: 0;
+  text-align: right;
+  padding-right: 10px;
+  margin-right: 10px;
+  border-right: 1px solid var(--border-color);
+  color: var(--text-muted);
+  user-select: none;
+}
+
+.code-lc {
+  flex: 1;
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+/* Excalidraw Diagram Figure Overlay */
+.diagram-figure,
+.image-figure {
+  position: relative;
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin: 14px auto;
+}
+
+.diagram-figure img {
+  background: #ffffff;
+  padding: 8px;
+  border-radius: 6px;
+}
+
+.figure-actions {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  gap: 6px;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.diagram-figure:hover .figure-actions,
+.image-figure:hover .figure-actions {
+  opacity: 1;
+}
+
+.diagram-edit-btn,
+.figure-delete-btn {
+  background: rgba(0, 120, 212, 0.92);
+  color: #ffffff;
+  border: none;
+  border-radius: 5px;
+  padding: 4px 10px;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+.figure-delete-btn {
+  background: rgba(220, 38, 38, 0.92);
+}
+
+/* Book View Pagination */
+.book-reader-viewport {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 24px;
+  background: var(--bg-app);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 28px;
+}
+
+.book-page {
+  width: 100%;
+  max-width: 840px;
+  flex-shrink: 0;
+  height: auto;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 28px 36px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.28);
+  display: flex;
+  flex-direction: column;
+  min-height: 360px;
+}
+
+.book-page .md-preview-container {
+  flex: none;
+  height: auto;
+  overflow: visible;
+  padding: 0;
+}
+
+.book-page .md-preview-container p,
+.book-page .md-preview-container li,
+.book-page .md-preview-container blockquote {
+  text-align: justify;
+  text-justify: inter-word;
+}
+
+.book-page .book-cover p {
+  text-align: center;
+}
+
+.book-hf-bar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+  padding: 4px 0;
+  flex-shrink: 0;
+}
+
+.book-hf-bar span:nth-child(2) { text-align: center; }
+.book-hf-bar span:nth-child(3) { text-align: right; }
+
+.book-hf-header.with-divider {
+  border-bottom: 1px solid var(--border-color);
+  margin-bottom: 12px;
+}
+
+.book-hf-footer {
+  margin-top: auto !important;
+  flex-shrink: 0;
+}
+
+.book-hf-footer.with-divider {
+  border-top: 1px solid var(--border-color);
+  padding-top: 6px;
+}
+
+.book-cover {
+  text-align: center;
+  padding: 70px 20px;
+}
+
+.book-cover h1 {
+  font-size: 2.3em;
+  border: none;
+  margin-bottom: 10px;
+}
+
+.book-subtitle {
+  font-size: 1.15em;
+  color: var(--text-secondary);
+}
+
+.book-author {
+  margin-top: 16px;
+  color: var(--accent-blue);
+  font-weight: 600;
+}
+
+.toc-list {
+  list-style: none;
+  padding-left: 0;
+}
+
+.toc-item {
+  margin: 5px 0;
+}
+
+.toc-item a {
+  color: var(--text-primary);
+  text-decoration: none;
+  display: flex;
+  align-items: baseline;
+}
+
+.toc-item a:hover {
+  color: var(--accent-blue);
+}
+
+.toc-dots {
+  flex: 1;
+  border-bottom: 1px dotted var(--border-color);
+  margin: 0 8px;
+  min-width: 16px;
+}
+
+.toc-page-num {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.toc-lbl {
+  color: var(--accent-blue);
+  font-family: var(--font-mono);
+  margin-right: 6px;
+}
+
+/* KaTeX Math Formulas */
+.math-block {
+  margin: 8px 0;
+  padding: 6px 12px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  overflow-x: auto;
+  text-align: center;
+}
+
+.math-block .katex-display {
+  margin: 0 !important;
+}
+
+.math-block .katex {
+  font-size: 1.05em;
+}
+
+.math-inline {
+  padding: 0 2px;
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.math-inline .katex,
+.math-block .katex,
+.katex,
+.katex * {
+  word-break: normal !important;
+  overflow-wrap: normal !important;
+}
+
+.katex-display,
+.katex-display > .katex {
+  white-space: nowrap;
+}
+
+@keyframes syncFlashAnim {
+  0% { background-color: rgba(0, 120, 212, 0.32); }
+  100% { background-color: transparent; }
+}
+
+.sync-flash {
+  animation: syncFlashAnim 1.1s ease-out;
+  border-radius: 4px;
+}
+
+/* Mermaid Diagrams */
+.mermaid-block {
+  margin: 16px auto;
+  padding: 12px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  text-align: center;
+  overflow-x: auto;
+}
+
+.mermaid-block svg {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Page Break Marker in Editor Preview */
+.page-break-marker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 18px 0;
+  border-top: 2px dashed var(--accent-blue);
+  position: relative;
+  user-select: none;
+}
+
+.page-break-marker span {
+  position: relative;
+  top: -10px;
+  background: var(--bg-surface);
+  color: var(--accent-blue);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 0 10px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* Export Studio paper preview: force crisp dark ink on white paper in all themes */
+.modal-panel .book-page {
+  --bg-surface: #ffffff;
+  --bg-card: #f3f4f6;
+  --bg-ribbon: #f8fafc;
+  --border-color: #6b7280;
+  --border-subtle: #9ca3af;
+  --text-primary: #000000;
+  --text-secondary: #000000;
+  --text-muted: #000000;
+  --text-editor: #000000;
+  --accent-blue: #002b75;
+  color: #000000;
+}
+
+.modal-panel .book-page .book-hf-bar,
+.modal-panel .book-page .book-hf-bar span,
+.modal-panel .book-page .book-subtitle,
+.modal-panel .book-page .toc-page-num,
+.modal-panel .book-page blockquote,
+.modal-panel .book-page .code-block-header,
+.modal-panel .book-page .code-ln,
+.modal-panel .book-page .code-lc,
+.modal-panel .book-page .katex,
+.modal-panel .book-page .katex * {
+  color: #000000;
+}
+
+.modal-panel .book-page .book-hf-bar,
+.modal-panel .book-page .book-hf-bar span {
+  font-weight: 600;
+}
+
+.modal-panel .book-page strong,
+.modal-panel .book-page b {
+  font-weight: 600;
+}
+
+.modal-panel .book-page .hljs {
+  background: transparent !important;
+  color: #000000 !important;
+}
+
+.modal-panel .book-page .hljs-comment,
+.modal-panel .book-page .hljs-quote,
+.modal-panel .book-page .hljs-meta {
+  color: #1f2937 !important;
+}
+
+.modal-panel .book-page .mermaid-block svg text,
+.modal-panel .book-page .mermaid-block svg tspan,
+.modal-panel .book-page .mermaid-block .nodeLabel,
+.modal-panel .book-page .mermaid-block .edgeLabel,
+.modal-panel .book-page .mermaid-block .label {
+  fill: #000000 !important;
+  color: #000000 !important;
+}
